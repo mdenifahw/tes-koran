@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tes Koran — Latihan Kraepelin &amp; Pauli</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-weight='700' font-size='28'%3E%2B9%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Website latihan tes koran Kraepelin dan Pauli sederhana dengan tampilan bersih serta analisis kecepatan, ketelitian, keajegan, dan ketahanan." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark mono" aria-hidden="true">+9</div>
+        <div>
+          <h1 class="brand-title">Tes Koran</h1>
+          <p class="brand-sub">Latihan Kraepelin &amp; Pauli</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-sound-toggle" type="button" class="icon-btn" title="Aktif/nonaktifkan suara pindah kolom">
+          <span id="icon-sound" aria-hidden="true">🔊</span>
+          <span id="label-sound" class="hide-sm">Suara</span>
+        </button>
+        <button id="btn-theme-toggle" type="button" class="icon-btn" title="Ganti tema terang/gelap">
+          <span id="icon-theme" aria-hidden="true">☾</span>
+          <span id="label-theme" class="hide-sm">Gelap</span>
+        </button>
+        <button id="btn-history-toggle" type="button" class="icon-btn">
+          <span>Riwayat</span>
+          <span id="history-badge" class="badge-count mono hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: SETUP -->
+    <main id="view-setup" class="stack-md fade-in">
+      <section class="card">
+        <div class="intro-layout">
+          <div class="intro-copy">
+            <h2>Uji kecepatan &amp; ketelitian berhitung Anda</h2>
+            <p>
+              Jumlahkan dua angka yang berdekatan, lalu ketik <strong>angka satuannya saja</strong>. Saat waktu kolom habis, lembar otomatis berpindah ke kolom berikutnya.
+            </p>
+          </div>
+
+          <div class="demo-chip" aria-label="Contoh cara mengerjakan tes koran">
+            <div class="demo-pair mono">
+              <span class="demo-digit">7</span>
+              <span class="demo-plus">+</span>
+              <span class="demo-digit">8</span>
+            </div>
+            <div class="demo-explain">
+              <div class="demo-math mono">7 + 8 = 1<strong>5</strong></div>
+              <div class="demo-answer-row">
+                <span>Ketik</span>
+                <span class="demo-key mono">5</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack-md">
+        <div>
+          <span class="field-label">Mode Tes</span>
+          <div class="mode-grid" role="radiogroup" aria-label="Pilih mode tes">
+            <button type="button" data-mode="kraepelin" class="mode-btn is-active">
+              <span class="mode-arrow" aria-hidden="true">↑</span>
+              <div>
+                <div class="mode-name">Kraepelin</div>
+                <div class="mode-desc">Hitung dari bawah ke atas per kolom</div>
+              </div>
+            </button>
+            <button type="button" data-mode="pauli" class="mode-btn">
+              <span class="mode-arrow" aria-hidden="true">↓</span>
+              <div>
+                <div class="mode-name">Pauli</div>
+                <div class="mode-desc">Hitung dari atas ke bawah berlanjut</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="config-row">
+          <div>
+            <span class="field-label">Durasi per Kolom</span>
+            <div class="seg-group seg-3" id="duration-group">
+              <button type="button" data-duration="15" class="seg-btn mono">15 dtk</button>
+              <button type="button" data-duration="30" class="seg-btn mono is-active">30 dtk</button>
+              <button type="button" data-duration="60" class="seg-btn mono">60 dtk</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">Jumlah Kolom</span>
+            <div class="seg-group seg-4" id="columns-group">
+              <button type="button" data-columns="5" class="seg-btn mono">5</button>
+              <button type="button" data-columns="10" class="seg-btn mono is-active">10</button>
+              <button type="button" data-columns="15" class="seg-btn mono">15</button>
+              <button type="button" data-columns="20" class="seg-btn mono">20</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-footer">
+          <label class="check-label">
+            <input id="toggle-feedback" type="checkbox" checked />
+            <span>Tampilkan benar/salah langsung <span class="muted-inline">(Mode Latihan)</span></span>
+          </label>
+          <div class="muted-inline mono">
+            Estimasi total: <strong id="total-time-preview" style="color: var(--text)">5 menit</strong>
+          </div>
+        </div>
+
+        <button id="btn-start" type="button" class="btn-primary">
+          <span>Mulai Tes Sekarang</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <div class="tips-bar">
+        <span>Keyboard: <kbd>0</kbd>–<kbd>9</kbd></span>
+        <span>•</span>
+        <span>Koreksi cepat: <kbd>Backspace</kbd></span>
+        <span>•</span>
+        <span>Jeda: <kbd>Esc</kbd></span>
+      </div>
+    </main>
+
+    <!-- VIEW 2: ACTIVE TEST -->
+    <section id="view-test" class="stack-md fade-in hidden">
+      <div class="card hud-card">
+        <div class="hud-top">
+          <div class="hud-left">
+            <span id="hud-mode" class="mode-pill">Kraepelin ↑</span>
+            <span class="col-counter mono">
+              Kolom <strong id="hud-col">1</strong><span style="color: var(--text-muted)"> / <span id="hud-total-cols">10</span></span>
+            </span>
+          </div>
+
+          <div id="hud-timer" class="hud-timer mono">00:30</div>
+
+          <div class="hud-controls">
+            <button id="btn-pause" type="button" class="hud-btn">Jeda</button>
+            <button id="btn-finish-early" type="button" class="hud-btn hud-btn-danger">Selesai</button>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="hud-progress-bar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="test-stage">
+        <div id="col-toast-host" class="toast-host"></div>
+
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="pause-overlay hidden">
+          <div class="pause-icon">❚❚</div>
+          <div>
+            <h3 style="margin: 0 0 4px; font-size: 18px;">Tes Dijeda</h3>
+            <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">
+              Tarik napas sejenak, lalu lanjutkan kapan saja.
+            </p>
+          </div>
+          <div class="pause-actions">
+            <button id="btn-resume" type="button" class="btn-primary btn-primary-inline">Lanjutkan</button>
+            <button id="btn-quit-setup" type="button" class="btn-secondary">Batalkan</button>
+          </div>
+        </div>
+
+        <!-- Newspaper Sheet -->
+        <div class="card sheet-card">
+          <div class="sheet-bar">
+            <span id="sheet-direction-hint">Arah hitung: Bawah → Atas</span>
+            <span class="mono">Kolom ini: <strong id="hud-col-answered" style="color: var(--text)">0</strong></span>
+          </div>
+
+          <div class="sheet-viewport">
+            <div id="prev-col-preview" class="side-preview left mono" aria-hidden="true"></div>
+            <div id="active-sheet" class="active-column" aria-live="polite"></div>
+            <div id="next-col-preview" class="side-preview right mono" aria-hidden="true"></div>
+          </div>
+
+          <div class="sheet-bar sheet-bar-bottom mono">
+            <span>Total dijawab: <strong id="hud-total-answered" style="color: var(--text)">0</strong></span>
+            <span id="hud-live-accuracy-wrap">Akurasi: <strong id="hud-live-accuracy" style="color: var(--text)">—</strong></span>
+          </div>
+        </div>
+
+        <!-- Numpad -->
+        <div class="card numpad-card">
+          <div class="numpad-header">
+            <span>Papan Angka</span>
+            <span>Keyboard 0–9 aktif</span>
+          </div>
+
+          <div class="numpad-grid" id="numpad">
+            <button type="button" data-digit="1" class="pad-btn mono">1</button>
+            <button type="button" data-digit="2" class="pad-btn mono">2</button>
+            <button type="button" data-digit="3" class="pad-btn mono">3</button>
+            <button type="button" data-digit="4" class="pad-btn mono">4</button>
+            <button type="button" data-digit="5" class="pad-btn mono">5</button>
+            <button type="button" data-digit="6" class="pad-btn mono">6</button>
+            <button type="button" data-digit="7" class="pad-btn mono">7</button>
+            <button type="button" data-digit="8" class="pad-btn mono">8</button>
+            <button type="button" data-digit="9" class="pad-btn mono">9</button>
+            <button type="button" id="btn-backspace" class="pad-btn pad-action">⌫ Hapus</button>
+            <button type="button" data-digit="0" class="pad-btn mono">0</button>
+            <button type="button" id="btn-next-col-manual" class="pad-btn pad-action">Lanjut →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RESULTS -->
+    <section id="view-results" class="stack-md fade-in hidden">
+      <div class="card results-header">
+        <div>
+          <div id="res-meta" class="field-label" style="margin-bottom: 4px;">Kraepelin • 10 Kolom × 30 dtk</div>
+          <h2 style="margin: 0; font-size: 22px; letter-spacing: -0.02em;">Ringkasan Hasil Tes</h2>
+        </div>
+        <div class="results-actions">
+          <button id="btn-retry" type="button" class="btn-primary btn-primary-inline">Ulangi Tes</button>
+          <button id="btn-back-setup" type="button" class="btn-secondary">Pengaturan</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Kecepatan (Panker)</div>
+          <div id="stat-speed" class="stat-value mono">—</div>
+          <div id="stat-speed-sub" class="stat-sub mono">0 benar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ketelitian (Tianker)</div>
+          <div id="stat-accuracy" class="stat-value mono">—</div>
+          <div id="stat-accuracy-sub" class="stat-sub mono">0 salah</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Keajegan (Janker)</div>
+          <div id="stat-stability" class="stat-value mono">—</div>
+          <div id="stat-stability-sub" class="stat-sub">Stabilitas kolom</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ketahanan (Hanker)</div>
+          <div id="stat-endurance" class="stat-value">—</div>
+          <div id="stat-endurance-sub" class="stat-sub">Tren awal → akhir</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Grafik Kurva Kerja per Kolom</h3>
+            <p class="chart-sub">Jumlah jawaban benar (garis utama) dan total terjawab (garis putus-putus)</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background: var(--primary)"></span> Benar</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--error)"></span> Salah</span>
+          </div>
+        </div>
+
+        <div class="chart-scroll">
+          <canvas id="result-chart" height="220"></canvas>
+        </div>
+
+        <div id="col-breakdown" class="breakdown-strip mono"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="chart-title">Catatan Evaluasi</h3>
+        <p id="res-interpretation" class="eval-text"></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- History Modal -->
+  <div id="history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="modal-card fade-in">
+      <div class="modal-head">
+        <h3 id="history-modal-title">Riwayat Latihan</h3>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button id="btn-clear-history" type="button" class="text-link-danger">Hapus Semua</button>
+          <button id="btn-close-history" type="button" class="icon-btn" style="height: 30px; padding: 0 9px;">✕</button>
+        </div>
+      </div>
+      <div id="history-list" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
