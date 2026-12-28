@@ -206,7 +206,7 @@
         <section class="section-block">
           <div class="section-head">
             <span class="section-label">4. Layout papan angka</span>
-            <span class="section-hint">Pilih susunan 1-2-3 atau 7-8-9 sesuai kebiasaan</span>
+            <span class="section-hint">Diatur di sini sebelum tes dimulai</span>
           </div>
           <div class="kb-layout-grid" role="radiogroup" aria-label="Pilih layout papan angka">
             <button type="button" data-kb="phone" class="kb-opt is-selected">
@@ -274,6 +274,17 @@
       <div id="exam-stage" class="exam-stage">
         <div id="stage-toast-host" class="stage-toast-host"></div>
 
+        <!-- 5-Second Preparation Countdown Overlay -->
+        <div id="prep-mask" class="prep-mask hidden" role="status" aria-live="assertive">
+          <span class="prep-kicker">Bersiap memulai tes</span>
+          <div id="prep-count" class="prep-number mono">5</div>
+          <p id="prep-hint" class="prep-hint">Kraepelin · hitung dari bawah ke atas ↑</p>
+          <div class="prep-actions">
+            <button id="btn-skip-prep" type="button" class="btn-primary" style="height: 36px; padding: 0 18px; font-size: 13px;">Mulai Sekarang</button>
+            <button id="btn-cancel-prep" type="button" class="btn-ghost" style="height: 36px; font-size: 13px;">Batalkan</button>
+          </div>
+        </div>
+
         <!-- Pause Mask -->
         <div id="pause-mask" class="pause-mask hidden">
           <h3>Tes dijeda</h3>
@@ -315,15 +326,9 @@
           </div>
         </div>
 
-        <!-- Centered Adaptable Keyboard -->
+        <!-- Centered Adaptable Keyboard (layout configured in setup only) -->
         <div id="keypad-section" class="keypad-section">
           <div id="keypad-grid" class="keypad-grid"></div>
-          <div class="keypad-bar" id="live-layout-bar" role="group" aria-label="Pilih layout papan angka">
-            <button type="button" data-live-kb="phone" class="layout-chip mono is-active">1-2-3</button>
-            <button type="button" data-live-kb="calc" class="layout-chip mono">7-8-9</button>
-            <button type="button" data-live-kb="row" class="layout-chip mono">1–0</button>
-            <button type="button" data-live-kb="hidden" class="layout-chip">Sembunyikan</button>
-          </div>
         </div>
       </div>
     </section>

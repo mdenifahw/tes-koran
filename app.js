@@ -4,7 +4,8 @@
   const STORAGE_KEY = 'tes_koran_history_v2';
   const THEME_KEY = 'tes_koran_theme_v1';
   const PREFS_KEY = 'tes_koran_prefs_v1';
-  const STEP_PX = 62;
+  const STEP_PX = 76;
+  const PREP_SECONDS = 5;
   const INITIAL_DIGITS = 75;
 
   const config = {
@@ -21,6 +22,7 @@
 
   let session = null;
   let timerHandle = null;
+  let prepTimerHandle = null;
   let audioCtx = null;
   let lastResult = null;
   let trackNodes = { digits: [], pairs: [] };
@@ -75,9 +77,12 @@
   const hudAccWrap = $('hud-acc-wrap');
   const hudAcc = $('hud-acc');
   const stageToastHost = $('stage-toast-host');
+  const prepMask = $('prep-mask');
+  const prepCount = $('prep-count');
+  const prepHint = $('prep-hint');
   const pauseMask = $('pause-mask');
+  const keypadSection = $('keypad-section');
   const keypadGrid = $('keypad-grid');
-  const liveLayoutBar = $('live-layout-bar');
 
   // ---------- Persistence ----------
   function loadPrefs() {
@@ -249,17 +254,14 @@
   // ---------- Dynamic Adaptable Keyboard Renderer ----------
   function renderKeypad() {
     const layout = config.keyboardLayout;
-    liveLayoutBar.querySelectorAll('[data-live-kb]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.liveKb === layout);
-    });
 
     if (layout === 'hidden') {
-      keypadGrid.classList.add('hidden');
+      keypadSection.classList.add('hidden');
       keypadGrid.innerHTML = '';
       return;
     }
 
-    keypadGrid.classList.remove('hidden');
+    keypadSection.classList.remove('hidden');
     const isRow = layout === 'row';
     keypadGrid.classList.toggle('is-row-layout', isRow);
 
@@ -575,7 +577,7 @@
       updatePairVisual(p, isCurrent, ans, Boolean(shakePreviousWrong && p === idx - 1));
     }
 
-    const viewportH = sheetViewport.clientHeight || 310;
+    const viewportH = sheetViewport.clientHeight || 350;
     const centerY = viewportH / 2;
     const dir = isKraepelin() ? -1 : 1;
     const targetY = centerY - dir * (idx + 0.5) * STEP_PX;
@@ -606,8 +608,65 @@
     drawCol(neighborRight, session.columns[session.segIndex + 1] || null);
   }
 
+  // ---------- 5-Second Preparation Countdown ----------
+  function stopPrepCountdown() {
+    if (prepTimerHandle) {
+      clearInterval(prepTimerHandle);
+      prepTimerHandle = null;
+    }
+  }
+
+  function renderPrepNumber(num) {
+    prepCount.textContent = String(num);
+    prepCount.classList.remove('prep-pop');
+    void prepCount.offsetWidth;
+    prepCount.classList.add('prep-pop');
+  }
+
+  function beginActiveSession() {
+    if (!session || session.finished) return;
+    stopPrepCountdown();
+    session.preparing = false;
+    session.startedAt = Date.now();
+    session.lastTick = performance.now();
+    prepMask.classList.add('hidden');
+    playCue('next');
+    showStageToast('Mulai!');
+    startTimerLoop();
+  }
+
+  function startPrepCountdown() {
+    stopPrepCountdown();
+    let remaining = PREP_SECONDS;
+    session.preparing = true;
+    prepHint.textContent =
+      session.mode === 'kraepelin'
+        ? 'Kraepelin · hitung dari bawah ke atas ↑'
+        : 'Pauli · hitung dari atas ke bawah ↓';
+    prepMask.classList.remove('hidden');
+    renderPrepNumber(remaining);
+    playCue('tick');
+
+    prepTimerHandle = setInterval(() => {
+      if (!session || session.finished) {
+        stopPrepCountdown();
+        return;
+      }
+      remaining -= 1;
+      if (remaining <= 0) {
+        beginActiveSession();
+      } else {
+        renderPrepNumber(remaining);
+        playCue('tick');
+      }
+    }, 1000);
+  }
+
   // ---------- Test Session Engine ----------
   function startTest() {
+    stopTimerLoop();
+    stopPrepCountdown();
+
     const isMinutes = config.timingMode === 'minutes';
     const segDuration = isMinutes ? 60 : config.colDuration;
     const totalSegs = isMinutes ? config.minutes : config.colCount;
@@ -635,6 +694,7 @@
       segIndex: 0,
       remainingMs: segDuration * 1000,
       lastTick: performance.now(),
+      preparing: true,
       paused: false,
       finished: false,
       startedAt: Date.now(),
@@ -653,14 +713,14 @@
     showView('test');
     buildTrackForActiveColumn(false);
     updateHUD();
-    startTimerLoop();
+    startPrepCountdown();
   }
 
   function startTimerLoop() {
     stopTimerLoop();
     session.lastTick = performance.now();
     timerHandle = setInterval(() => {
-      if (!session || session.paused || session.finished) return;
+      if (!session || session.preparing || session.paused || session.finished) return;
       const now = performance.now();
       const dt = now - session.lastTick;
       session.lastTick = now;
@@ -696,7 +756,7 @@
   }
 
   function advanceSegment(isManual) {
-    if (!session || session.finished) return;
+    if (!session || session.preparing || session.finished) return;
 
     if (session.segIndex + 1 >= session.totalSegs) {
       finishTest();
@@ -724,7 +784,7 @@
   }
 
   function submitDigit(digit) {
-    if (!session || session.paused || session.finished) return;
+    if (!session || session.preparing || session.paused || session.finished) return;
 
     ensureEnoughDigits();
     const col = getActiveColumn();
@@ -749,7 +809,7 @@
   }
 
   function undoAnswer() {
-    if (!session || session.paused || session.finished) return;
+    if (!session || session.preparing || session.paused || session.finished) return;
     const col = getActiveColumn();
     if (col.answers.length === 0) return;
 
@@ -765,7 +825,7 @@
   }
 
   function togglePause() {
-    if (!session || session.finished) return;
+    if (!session || session.preparing || session.finished) return;
     session.paused = !session.paused;
     pauseMask.classList.toggle('hidden', !session.paused);
     if (!session.paused) {
@@ -930,6 +990,14 @@
 
   function finishTest() {
     if (!session || session.finished) return;
+    stopPrepCountdown();
+    prepMask.classList.add('hidden');
+    if (session.preparing) {
+      stopTimerLoop();
+      session = null;
+      showView('setup');
+      return;
+    }
     session.finished = true;
     stopTimerLoop();
     playCue('finish');
@@ -1180,16 +1248,6 @@
     });
   });
 
-  liveLayoutBar.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-live-kb]');
-    if (!btn) return;
-    config.keyboardLayout = btn.dataset.liveKb;
-    savePrefs();
-    renderKeypad();
-    renderSetup();
-    btn.blur();
-  });
-
   keypadGrid.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
@@ -1269,14 +1327,21 @@
     applyTheme(current === 'dark' ? 'light' : 'dark');
   });
 
-  $('btn-start').addEventListener('click', startTest);
-  $('btn-pause').addEventListener('click', togglePause);
-  $('btn-resume').addEventListener('click', togglePause);
-  $('btn-abort').addEventListener('click', () => {
+  function cancelToSetup() {
+    stopPrepCountdown();
     stopTimerLoop();
+    prepMask.classList.add('hidden');
+    pauseMask.classList.add('hidden');
     session = null;
     showView('setup');
-  });
+  }
+
+  $('btn-start').addEventListener('click', startTest);
+  $('btn-skip-prep').addEventListener('click', beginActiveSession);
+  $('btn-cancel-prep').addEventListener('click', cancelToSetup);
+  $('btn-pause').addEventListener('click', togglePause);
+  $('btn-resume').addEventListener('click', togglePause);
+  $('btn-abort').addEventListener('click', cancelToSetup);
   $('btn-finish').addEventListener('click', finishTest);
   $('btn-retry').addEventListener('click', startTest);
   $('btn-back-setup').addEventListener('click', () => showView('setup'));
@@ -1288,6 +1353,13 @@
     }
 
     if (!viewTest.classList.contains('hidden') && session && !session.finished) {
+      if (session.preparing) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cancelToSetup();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         togglePause();
