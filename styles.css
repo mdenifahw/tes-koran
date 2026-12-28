@@ -1139,25 +1139,34 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--ink-muted);
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
 }
 
-.layout-select {
-  height: 26px;
-  padding: 0 8px;
+.layout-chip {
+  height: 27px;
+  padding: 0 10px;
   border-radius: 5px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  outline: none;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
-.layout-select:focus {
+.layout-chip:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.layout-chip.is-active {
   border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* ==================== RESULTS VIEW ==================== */

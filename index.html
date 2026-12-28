@@ -206,20 +206,20 @@
         <section class="section-block">
           <div class="section-head">
             <span class="section-label">4. Layout papan angka</span>
-            <span class="section-hint">Bisa diganti juga saat tes berlangsung</span>
+            <span class="section-hint">Pilih susunan 1-2-3 atau 7-8-9 sesuai kebiasaan</span>
           </div>
           <div class="kb-layout-grid" role="radiogroup" aria-label="Pilih layout papan angka">
             <button type="button" data-kb="phone" class="kb-opt is-selected">
-              <span class="kb-opt-title">Telepon</span>
-              <span class="kb-opt-sub mono">1-2-3 di atas</span>
+              <span class="kb-opt-title mono">1-2-3</span>
+              <span class="kb-opt-sub">Susunan telepon</span>
             </button>
             <button type="button" data-kb="calc" class="kb-opt">
-              <span class="kb-opt-title">Kalkulator / PC</span>
-              <span class="kb-opt-sub mono">7-8-9 di atas</span>
+              <span class="kb-opt-title mono">7-8-9</span>
+              <span class="kb-opt-sub">Kalkulator / Numpad</span>
             </button>
             <button type="button" data-kb="row" class="kb-opt">
-              <span class="kb-opt-title">Baris Angka</span>
-              <span class="kb-opt-sub mono">1–5 / 6–0</span>
+              <span class="kb-opt-title mono">1–0</span>
+              <span class="kb-opt-sub">Baris horizontal</span>
             </button>
             <button type="button" data-kb="hidden" class="kb-opt">
               <span class="kb-opt-title">Sembunyikan</span>
@@ -318,14 +318,11 @@
         <!-- Centered Adaptable Keyboard -->
         <div id="keypad-section" class="keypad-section">
           <div id="keypad-grid" class="keypad-grid"></div>
-          <div class="keypad-bar">
-            <label for="live-layout-select">Layout:</label>
-            <select id="live-layout-select" class="layout-select" aria-label="Ubah layout papan angka">
-              <option value="phone">Telepon (1-2-3)</option>
-              <option value="calc">Kalkulator / PC (7-8-9)</option>
-              <option value="row">Baris Angka (1–0)</option>
-              <option value="hidden">Sembunyikan (Keyboard fisik)</option>
-            </select>
+          <div class="keypad-bar" id="live-layout-bar" role="group" aria-label="Pilih layout papan angka">
+            <button type="button" data-live-kb="phone" class="layout-chip mono is-active">1-2-3</button>
+            <button type="button" data-live-kb="calc" class="layout-chip mono">7-8-9</button>
+            <button type="button" data-live-kb="row" class="layout-chip mono">1–0</button>
+            <button type="button" data-live-kb="hidden" class="layout-chip">Sembunyikan</button>
           </div>
         </div>
       </div>

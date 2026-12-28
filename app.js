@@ -77,7 +77,7 @@
   const stageToastHost = $('stage-toast-host');
   const pauseMask = $('pause-mask');
   const keypadGrid = $('keypad-grid');
-  const liveLayoutSelect = $('live-layout-select');
+  const liveLayoutBar = $('live-layout-bar');
 
   // ---------- Persistence ----------
   function loadPrefs() {
@@ -249,7 +249,9 @@
   // ---------- Dynamic Adaptable Keyboard Renderer ----------
   function renderKeypad() {
     const layout = config.keyboardLayout;
-    liveLayoutSelect.value = layout;
+    liveLayoutBar.querySelectorAll('[data-live-kb]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.liveKb === layout);
+    });
 
     if (layout === 'hidden') {
       keypadGrid.classList.add('hidden');
@@ -1178,13 +1180,14 @@
     });
   });
 
-  liveLayoutSelect.addEventListener('change', () => {
-    config.keyboardLayout = liveLayoutSelect.value;
+  liveLayoutBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-live-kb]');
+    if (!btn) return;
+    config.keyboardLayout = btn.dataset.liveKb;
     savePrefs();
     renderKeypad();
     renderSetup();
-    // Blur select so pressing digits on physical keyboard does not interact with dropdown
-    liveLayoutSelect.blur();
+    btn.blur();
   });
 
   keypadGrid.addEventListener('click', (e) => {
@@ -1292,9 +1295,13 @@
       }
       if (session.paused) return;
 
+      const numpadMatch = e.code && /^Numpad([0-9])$/.exec(e.code);
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault();
         submitDigit(Number(e.key));
+      } else if (numpadMatch) {
+        e.preventDefault();
+        submitDigit(Number(numpadMatch[1]));
       } else if (e.key === 'Backspace') {
         e.preventDefault();
         undoAnswer();
