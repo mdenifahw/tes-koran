@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tes Koran — Latihan Kraepelin &amp; Pauli</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2327584a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-weight='600' font-size='26'%3E%2B9%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="Latihan tes koran Kraepelin dan Pauli dengan tampilan kertas sederhana, pengaturan durasi per menit atau kombinasi kolom, serta transisi guliran fokus per soal." />
+  <meta name="description" content="Latihan tes koran Kraepelin dan Pauli dengan soal tepat di tengah, pilihan gulir terus-menerus atau transisi antar kolom, pengaturan waktu per menit/kolom, serta pilihan layout keyboard." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -67,56 +67,66 @@
     <!-- ==================== VIEW 1: SETUP ==================== -->
     <main id="view-setup" class="view-enter">
       <section class="setup-intro">
-        <div class="intro-text">
-          <h2>Latihan hitung cepat &amp; ketelitian</h2>
-          <p>
-            Jumlahkan dua angka yang berdekatan, lalu ketik <strong>digit satuannya saja</strong>. Lembar angka akan bergulir otomatis mengikuti arah tes yang dipilih.
-          </p>
-        </div>
-
-        <div class="example-strip" aria-label="Contoh pengerjaan">
-          <div class="example-col mono">
-            <span class="example-num">7</span>
-            <span class="example-plus">+</span>
-            <span class="example-num">8</span>
-          </div>
-          <div class="example-note">
-            <div class="mono">7 + 8 = 1<strong>5</strong></div>
-            <div>Ketik <span class="example-key mono">5</span></div>
-          </div>
-        </div>
+        <h2>Latihan hitung cepat &amp; ketelitian</h2>
+        <p>
+          Jumlahkan dua angka yang berdekatan, lalu ketik <strong>digit satuannya saja</strong> (contoh: 7 + 8 = 15, cukup ketik 5).
+        </p>
       </section>
 
       <div class="setup-form">
-        <!-- 1. Jenis & Arah Tes -->
+        <!-- 1. Arah pengerjaan -->
         <section class="section-block">
           <div class="section-head">
             <span class="section-label">1. Arah pengerjaan</span>
-            <span class="section-hint">Menentukan arah guliran soal</span>
+            <span class="section-hint">Arah guliran soal</span>
           </div>
           <div class="choice-grid" role="radiogroup" aria-label="Pilih mode Kraepelin atau Pauli">
             <button type="button" data-mode="kraepelin" class="choice-item is-selected">
               <div>
                 <div class="choice-title">Kraepelin</div>
-                <div class="choice-sub">Menghitung dari bawah ke atas per kolom</div>
+                <div class="choice-sub">Menghitung dari bawah ke atas</div>
               </div>
               <span class="choice-dir mono" aria-hidden="true">↑</span>
             </button>
             <button type="button" data-mode="pauli" class="choice-item">
               <div>
                 <div class="choice-title">Pauli</div>
-                <div class="choice-sub">Menghitung dari atas ke bawah berlanjut</div>
+                <div class="choice-sub">Menghitung dari atas ke bawah</div>
               </div>
               <span class="choice-dir mono" aria-hidden="true">↓</span>
             </button>
           </div>
         </section>
 
-        <!-- 2. Pengaturan Waktu (3 Opsi: Per Menit, Durasi per Kolom, Jumlah Kolom) -->
+        <!-- 2. Alur tampilan lembar -->
         <section class="section-block">
           <div class="section-head">
-            <span class="section-label">2. Pengaturan waktu</span>
-            <span class="section-hint">Pilih latihan per menit atau kombinasi kolom</span>
+            <span class="section-label">2. Alur lembar soal</span>
+            <span class="section-hint">Perpindahan saat waktu habis</span>
+          </div>
+          <div class="choice-grid" role="radiogroup" aria-label="Pilih alur lembar soal">
+            <button type="button" data-flow="columns" class="choice-item is-selected">
+              <div>
+                <div class="choice-title">Transisi antar kolom (Tes asli)</div>
+                <div class="choice-sub">Bergeser ke kolom baru tiap interval selesai</div>
+              </div>
+              <span class="choice-dir mono" aria-hidden="true">→</span>
+            </button>
+            <button type="button" data-flow="continuous" class="choice-item">
+              <div>
+                <div class="choice-title">Gulir terus-menerus</div>
+                <div class="choice-sub">Satu jalur panjang berlanjut dengan garis penanda</div>
+              </div>
+              <span class="choice-dir mono" aria-hidden="true">↕</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Pengaturan waktu -->
+        <section class="section-block">
+          <div class="section-head">
+            <span class="section-label">3. Pengaturan waktu</span>
+            <span class="section-hint">Per menit atau kombinasi kolom</span>
           </div>
 
           <div class="timing-box">
@@ -132,7 +142,7 @@
             <!-- Panel Opsi C: Durasi dihitung per tiap menit -->
             <div id="panel-minutes" class="opt-row">
               <div class="opt-row-head">
-                <span class="opt-name">Durasi tes (dihitung tiap 1 menit)</span>
+                <span class="opt-name">Durasi tes (dicatat tiap 1 menit)</span>
               </div>
               <div class="pill-strip" id="minutes-group">
                 <button type="button" data-minutes="1" class="opt-btn mono">1 mnt</button>
@@ -153,7 +163,7 @@
               <div class="opt-row">
                 <div class="opt-row-head">
                   <span class="opt-name">a. Durasi per kolom</span>
-                  <button type="button" id="btn-preset-real" class="preset-link">Gunakan standar tes asli (15 dtk × 40 kol)</button>
+                  <button type="button" id="btn-preset-real" class="preset-link">Standar tes asli (15 dtk × 40 kol)</button>
                 </div>
                 <div class="pill-strip" id="duration-group">
                   <button type="button" data-duration="15" class="opt-btn mono">15 dtk</button>
@@ -186,21 +196,43 @@
             </div>
 
             <div class="timing-summary">
-              <span id="timing-summary-desc">Setiap 1 menit tercatat otomatis untuk memantau kecepatan per menit.</span>
+              <span id="timing-summary-desc">Dicatat tiap 1 menit.</span>
               <strong id="timing-summary-total" class="mono">Total: 3 menit</strong>
             </div>
           </div>
         </section>
 
-        <!-- 3. Preferensi -->
+        <!-- 4. Layout Keyboard -->
+        <section class="section-block">
+          <div class="section-head">
+            <span class="section-label">4. Layout papan angka</span>
+            <span class="section-hint">Bisa diganti juga saat tes berlangsung</span>
+          </div>
+          <div class="kb-layout-grid" role="radiogroup" aria-label="Pilih layout papan angka">
+            <button type="button" data-kb="phone" class="kb-opt is-selected">
+              <span class="kb-opt-title">Telepon</span>
+              <span class="kb-opt-sub mono">1-2-3 di atas</span>
+            </button>
+            <button type="button" data-kb="calc" class="kb-opt">
+              <span class="kb-opt-title">Kalkulator / PC</span>
+              <span class="kb-opt-sub mono">7-8-9 di atas</span>
+            </button>
+            <button type="button" data-kb="row" class="kb-opt">
+              <span class="kb-opt-title">Baris Angka</span>
+              <span class="kb-opt-sub mono">1–5 / 6–0</span>
+            </button>
+            <button type="button" data-kb="hidden" class="kb-opt">
+              <span class="kb-opt-title">Sembunyikan</span>
+              <span class="kb-opt-sub">Keyboard fisik</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Preferensi -->
         <section class="prefs-row">
           <label class="check-item">
             <input id="toggle-feedback" type="checkbox" checked />
             <span>Tampilkan koreksi warna langsung (mode latihan)</span>
-          </label>
-          <label class="check-item">
-            <input id="toggle-numpad" type="checkbox" checked />
-            <span>Tampilkan papan angka di layar</span>
           </label>
         </section>
 
@@ -214,8 +246,8 @@
       </div>
     </main>
 
-    <!-- ==================== VIEW 2: ACTIVE TEST ==================== -->
-    <section id="view-test" class="view-enter hidden">
+    <!-- ==================== VIEW 2: ACTIVE TEST (CENTERED) ==================== -->
+    <section id="view-test" class="test-wrap view-enter hidden">
       <div class="test-hud">
         <div class="hud-row">
           <div class="hud-meta">
@@ -252,23 +284,29 @@
           </div>
         </div>
 
-        <!-- Paper Sheet with Smooth Scrolling Track -->
+        <!-- Centered Paper Sheet -->
         <div id="sheet-panel" class="sheet-panel">
           <div class="sheet-top-info">
             <span id="sheet-dir-label">Arah: bawah ke atas</span>
-            <span class="mono" id="sheet-seg-count-wrap">Bagian ini: <strong id="hud-seg-answered">0</strong></span>
+            <span class="mono">Bagian ini: <strong id="hud-seg-answered">0</strong></span>
           </div>
+
+          <!-- Column Transition Indicator Strip -->
+          <div id="col-stepper" class="col-stepper hidden" aria-hidden="true"></div>
 
           <div id="sheet-viewport" class="sheet-viewport">
             <div class="focus-ruler" aria-hidden="true">
-              <span id="focus-dir-cue" class="focus-dir-cue">↑ ke atas</span>
+              <span id="focus-left-cue" class="focus-cue-text"></span>
+              <span id="focus-dir-cue" class="focus-cue-text">↑ ke atas</span>
             </div>
 
-            <div id="neighbor-left" class="neighbor-col left mono" aria-hidden="true"></div>
-            <div class="track-host">
-              <div id="digit-track" class="digit-track" aria-live="polite"></div>
+            <div id="sheet-carousel" class="sheet-carousel">
+              <div id="neighbor-left" class="neighbor-col left mono" aria-hidden="true"></div>
+              <div class="track-host">
+                <div id="digit-track" class="digit-track" aria-live="polite"></div>
+              </div>
+              <div id="neighbor-right" class="neighbor-col right mono" aria-hidden="true"></div>
             </div>
-            <div id="neighbor-right" class="neighbor-col right mono" aria-hidden="true"></div>
           </div>
 
           <div class="sheet-bottom-info mono">
@@ -277,23 +315,18 @@
           </div>
         </div>
 
-        <!-- Ergonomic Numpad -->
-        <div class="numpad-panel">
-          <div class="numpad-grid" id="numpad">
-            <button type="button" data-digit="1" class="pad-key mono">1</button>
-            <button type="button" data-digit="2" class="pad-key mono">2</button>
-            <button type="button" data-digit="3" class="pad-key mono">3</button>
-            <button type="button" data-digit="4" class="pad-key mono">4</button>
-            <button type="button" data-digit="5" class="pad-key mono">5</button>
-            <button type="button" data-digit="6" class="pad-key mono">6</button>
-            <button type="button" data-digit="7" class="pad-key mono">7</button>
-            <button type="button" data-digit="8" class="pad-key mono">8</button>
-            <button type="button" data-digit="9" class="pad-key mono">9</button>
-            <button type="button" id="btn-backspace" class="pad-key is-fn" title="Koreksi jawaban sebelumnya">Hapus</button>
-            <button type="button" data-digit="0" class="pad-key mono">0</button>
-            <button type="button" id="btn-next-seg" class="pad-key is-fn" title="Pindah ke bagian berikutnya">Lanjut</button>
+        <!-- Centered Adaptable Keyboard -->
+        <div id="keypad-section" class="keypad-section">
+          <div id="keypad-grid" class="keypad-grid"></div>
+          <div class="keypad-bar">
+            <label for="live-layout-select">Layout:</label>
+            <select id="live-layout-select" class="layout-select" aria-label="Ubah layout papan angka">
+              <option value="phone">Telepon (1-2-3)</option>
+              <option value="calc">Kalkulator / PC (7-8-9)</option>
+              <option value="row">Baris Angka (1–0)</option>
+              <option value="hidden">Sembunyikan (Keyboard fisik)</option>
+            </select>
           </div>
-          <div class="numpad-caption hide-sm">Angka 0–9 di keyboard juga langsung aktif</div>
         </div>
       </div>
     </section>

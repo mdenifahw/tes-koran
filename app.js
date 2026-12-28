@@ -3,17 +3,19 @@
 
   const STORAGE_KEY = 'tes_koran_history_v2';
   const THEME_KEY = 'tes_koran_theme_v1';
-  const STEP_PX = 62; // Vertical spacing between consecutive digits
+  const PREFS_KEY = 'tes_koran_prefs_v1';
+  const STEP_PX = 62;
   const INITIAL_DIGITS = 75;
 
   const config = {
     mode: 'kraepelin',       // 'kraepelin' (bottom->top) | 'pauli' (top->bottom)
-    timingMode: 'minutes',   // 'minutes' (Option C: per tiap menit) | 'columns' (Options A + B)
-    minutes: 3,              // Option C: total duration in minutes (recorded per 1 min)
-    colDuration: 30,         // Option A: seconds per column
-    colCount: 10,            // Option B: number of columns
+    flowMode: 'columns',     // 'columns' (transisi antar kolom) | 'continuous' (gulir terus-menerus)
+    timingMode: 'minutes',   // 'minutes' | 'columns'
+    minutes: 3,
+    colDuration: 30,
+    colCount: 10,
+    keyboardLayout: 'phone', // 'phone' | 'calc' | 'row' | 'hidden'
     instantFeedback: true,
-    showNumpad: true,
     soundEnabled: true,
   };
 
@@ -21,12 +23,7 @@
   let timerHandle = null;
   let audioCtx = null;
   let lastResult = null;
-
-  // Persistent DOM references for the active scrolling reel
-  let trackNodes = {
-    digits: [],
-    slots: [],
-  };
+  let trackNodes = { digits: [], pairs: [] };
 
   const $ = (id) => document.getElementById(id);
 
@@ -57,7 +54,6 @@
   const timingSummaryDesc = $('timing-summary-desc');
   const timingSummaryTotal = $('timing-summary-total');
   const toggleFeedback = $('toggle-feedback');
-  const toggleNumpad = $('toggle-numpad');
 
   // Test HUD & Sheet
   const hudMode = $('hud-mode');
@@ -65,13 +61,14 @@
   const hudClock = $('hud-clock');
   const hudTotalLeft = $('hud-total-left');
   const hudProgress = $('hud-progress');
-  const examStage = $('exam-stage');
-  const sheetPanel = $('sheet-panel');
+  const colStepper = $('col-stepper');
   const sheetViewport = $('sheet-viewport');
+  const sheetCarousel = $('sheet-carousel');
   const digitTrack = $('digit-track');
   const neighborLeft = $('neighbor-left');
   const neighborRight = $('neighbor-right');
   const sheetDirLabel = $('sheet-dir-label');
+  const focusLeftCue = $('focus-left-cue');
   const focusDirCue = $('focus-dir-cue');
   const hudSegAnswered = $('hud-seg-answered');
   const hudTotalAnswered = $('hud-total-answered');
@@ -79,7 +76,39 @@
   const hudAcc = $('hud-acc');
   const stageToastHost = $('stage-toast-host');
   const pauseMask = $('pause-mask');
-  const btnNextSeg = $('btn-next-seg');
+  const keypadGrid = $('keypad-grid');
+  const liveLayoutSelect = $('live-layout-select');
+
+  // ---------- Persistence ----------
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (['phone', 'calc', 'row', 'hidden'].includes(saved.keyboardLayout)) {
+        config.keyboardLayout = saved.keyboardLayout;
+      }
+      if (['columns', 'continuous'].includes(saved.flowMode)) {
+        config.flowMode = saved.flowMode;
+      }
+      if (typeof saved.soundEnabled === 'boolean') {
+        config.soundEnabled = saved.soundEnabled;
+      }
+    } catch (_) {}
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({
+          keyboardLayout: config.keyboardLayout,
+          flowMode: config.flowMode,
+          soundEnabled: config.soundEnabled,
+        })
+      );
+    } catch (_) {}
+  }
 
   // ---------- Theme ----------
   function applyTheme(theme) {
@@ -217,14 +246,76 @@
     }
   }
 
+  // ---------- Dynamic Adaptable Keyboard Renderer ----------
+  function renderKeypad() {
+    const layout = config.keyboardLayout;
+    liveLayoutSelect.value = layout;
+
+    if (layout === 'hidden') {
+      keypadGrid.classList.add('hidden');
+      keypadGrid.innerHTML = '';
+      return;
+    }
+
+    keypadGrid.classList.remove('hidden');
+    const isRow = layout === 'row';
+    keypadGrid.classList.toggle('is-row-layout', isRow);
+
+    const nextLabel = session && session.timingMode === 'minutes' ? 'Menit +1' : 'Lanjut';
+    let keys = [];
+
+    if (layout === 'calc') {
+      keys = [
+        { digit: 7 }, { digit: 8 }, { digit: 9 },
+        { digit: 4 }, { digit: 5 }, { digit: 6 },
+        { digit: 1 }, { digit: 2 }, { digit: 3 },
+        { fn: 'backspace', label: 'Hapus' },
+        { digit: 0 },
+        { fn: 'next', label: nextLabel },
+      ];
+    } else if (layout === 'row') {
+      keys = [
+        { digit: 1 }, { digit: 2 }, { digit: 3 }, { digit: 4 }, { digit: 5 },
+        { digit: 6 }, { digit: 7 }, { digit: 8 }, { digit: 9 }, { digit: 0 },
+        { fn: 'backspace', label: 'Hapus', extra: 'span-left' },
+        { fn: 'next', label: `${nextLabel} →`, extra: 'span-right' },
+      ];
+    } else {
+      // 'phone' (1-2-3 on top)
+      keys = [
+        { digit: 1 }, { digit: 2 }, { digit: 3 },
+        { digit: 4 }, { digit: 5 }, { digit: 6 },
+        { digit: 7 }, { digit: 8 }, { digit: 9 },
+        { fn: 'backspace', label: 'Hapus' },
+        { digit: 0 },
+        { fn: 'next', label: nextLabel },
+      ];
+    }
+
+    keypadGrid.innerHTML = keys
+      .map((k) => {
+        if (k.digit !== undefined) {
+          return `<button type="button" data-digit="${k.digit}" class="pad-key mono">${k.digit}</button>`;
+        }
+        return `<button type="button" data-fn="${k.fn}" class="pad-key is-fn ${k.extra || ''}">${k.label}</button>`;
+      })
+      .join('');
+  }
+
   // ---------- Setup UI Sync ----------
   function renderSetup() {
-    // Mode buttons
     document.querySelectorAll('.choice-item[data-mode]').forEach((btn) => {
       btn.classList.toggle('is-selected', btn.dataset.mode === config.mode);
     });
 
-    // Timing tabs
+    document.querySelectorAll('.choice-item[data-flow]').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.flow === config.flowMode);
+    });
+
+    document.querySelectorAll('.kb-opt[data-kb]').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.kb === config.keyboardLayout);
+    });
+
     const isMinutes = config.timingMode === 'minutes';
     tabMinutes.classList.toggle('is-active', isMinutes);
     tabMinutes.setAttribute('aria-selected', String(isMinutes));
@@ -234,7 +325,6 @@
     panelMinutes.classList.toggle('hidden', !isMinutes);
     panelColumns.classList.toggle('hidden', isMinutes);
 
-    // Minutes presets
     document.querySelectorAll('#minutes-group .opt-btn').forEach((btn) => {
       btn.classList.toggle('is-active', Number(btn.dataset.minutes) === config.minutes);
     });
@@ -242,7 +332,6 @@
       inputCustomMinutes.value = config.minutes;
     }
 
-    // Duration presets
     document.querySelectorAll('#duration-group .opt-btn').forEach((btn) => {
       btn.classList.toggle('is-active', Number(btn.dataset.duration) === config.colDuration);
     });
@@ -250,7 +339,6 @@
       inputCustomDuration.value = config.colDuration;
     }
 
-    // Columns presets
     document.querySelectorAll('#columns-group .opt-btn').forEach((btn) => {
       btn.classList.toggle('is-active', Number(btn.dataset.columns) === config.colCount);
     });
@@ -258,23 +346,21 @@
       inputCustomColumns.value = config.colCount;
     }
 
-    // Summary line
+    const flowTxt =
+      config.flowMode === 'continuous'
+        ? 'Soal bergulir terus-menerus dengan garis batas waktu.'
+        : 'Lembar bergeser ke kolom baru tiap interval selesai.';
+
     if (isMinutes) {
-      const modeNote =
-        config.mode === 'pauli'
-          ? 'Garis batas ditandai setiap 1 menit tanpa memutus aliran soal.'
-          : 'Setiap 1 menit berpindah ke kolom baru untuk mencatat kecepatan per menit.';
-      timingSummaryDesc.textContent = modeNote;
+      timingSummaryDesc.textContent = `Dicatat per 1 menit · ${flowTxt}`;
       timingSummaryTotal.textContent = `Total: ${config.minutes} menit`;
     } else {
       const totalSec = config.colDuration * config.colCount;
-      timingSummaryDesc.textContent = `${config.colCount} kolom × ${config.colDuration} detik per kolom.`;
+      timingSummaryDesc.textContent = `${config.colCount} kolom × ${config.colDuration} dtk · ${flowTxt}`;
       timingSummaryTotal.textContent = `Total: ${formatDurationID(totalSec)}`;
     }
 
     toggleFeedback.checked = config.instantFeedback;
-    toggleNumpad.checked = config.showNumpad;
-
     svgSoundOn.classList.toggle('hidden', !config.soundEnabled);
     svgSoundOff.classList.toggle('hidden', config.soundEnabled);
     labelSound.textContent = config.soundEnabled ? 'Suara' : 'Hening';
@@ -286,23 +372,18 @@
     viewResults.classList.toggle('hidden', name !== 'results');
   }
 
-  // ---------- Smooth Scrolling Digit Reel Engine ----------
-  // Coordinate system:
-  //   Pauli (top -> bottom):  digit i at top = +i * STEP_PX; slot p at +(p + 0.5) * STEP_PX
-  //   Kraepelin (bottom -> top): digit i at top = -i * STEP_PX; slot p at -(p + 0.5) * STEP_PX
-  // This guarantees index 0 is anchored at 0px so appending new digits never causes layout shifts!
-
+  // ---------- Centered Smooth Scrolling Reel (Zero Side Box!) ----------
   function isKraepelin() {
     return session && session.mode === 'kraepelin';
   }
 
-  function isPauliContinuous() {
-    return session && session.mode === 'pauli' && session.timingMode === 'minutes';
+  function isContinuousFlow() {
+    return session && session.flowMode === 'continuous';
   }
 
   function getActiveColumn() {
     if (!session) return null;
-    return isPauliContinuous() ? session.continuousCol : session.columns[session.segIndex];
+    return isContinuousFlow() ? session.continuousCol : session.columns[session.segIndex];
   }
 
   function createDigitNode(index, value) {
@@ -314,34 +395,54 @@
     return el;
   }
 
-  function createSlotNode(pairIndex) {
+  function createPairNode(pairIndex) {
     const el = document.createElement('div');
-    el.className = 't-slot';
+    el.className = 't-pair';
     const dir = isKraepelin() ? -1 : 1;
     el.style.top = `${dir * (pairIndex + 0.5) * STEP_PX}px`;
 
     const plus = document.createElement('span');
-    plus.className = 't-slot-plus mono';
+    plus.className = 't-plus mono';
     plus.textContent = '+';
 
-    const box = document.createElement('div');
-    box.className = 't-box mono';
-
-    const corr = document.createElement('span');
-    corr.className = 't-correction mono';
+    const ans = document.createElement('span');
+    ans.className = 't-ans mono';
 
     el.appendChild(plus);
-    el.appendChild(box);
-    el.appendChild(corr);
+    el.appendChild(ans);
     return el;
   }
 
-  function buildTrackForActiveColumn(animateSlide) {
+  function renderColumnStepper() {
+    if (!session || isContinuousFlow() || session.totalSegs <= 1) {
+      colStepper.classList.add('hidden');
+      return;
+    }
+
+    colStepper.classList.remove('hidden');
+    // Show up to 16 dots cleanly around current segment if many columns (e.g. 40 or 50)
+    const maxDots = 16;
+    let start = 0;
+    let end = session.totalSegs;
+    if (session.totalSegs > maxDots) {
+      start = Math.max(0, Math.min(session.segIndex - Math.floor(maxDots / 2), session.totalSegs - maxDots));
+      end = start + maxDots;
+    }
+
+    let html = '';
+    for (let i = start; i < end; i++) {
+      const cls = i === session.segIndex ? 'is-now' : i < session.segIndex ? 'is-done' : '';
+      html += `<span class="col-dot ${cls}"></span>`;
+    }
+    colStepper.innerHTML = html;
+  }
+
+  function buildTrackForActiveColumn(animateShift) {
     const col = getActiveColumn();
     if (!col) return;
 
     digitTrack.innerHTML = '';
-    trackNodes = { digits: [], slots: [] };
+    trackNodes = { digits: [], pairs: [] };
 
     const frag = document.createDocumentFragment();
     for (let i = 0; i < col.digits.length; i++) {
@@ -349,105 +450,103 @@
       trackNodes.digits.push(dNode);
       frag.appendChild(dNode);
       if (i < col.digits.length - 1) {
-        const sNode = createSlotNode(i);
-        trackNodes.slots.push(sNode);
-        frag.appendChild(sNode);
+        const pNode = createPairNode(i);
+        trackNodes.pairs.push(pNode);
+        frag.appendChild(pNode);
       }
     }
     digitTrack.appendChild(frag);
 
-    // Sync initial state without animation so the track starts cleanly centered
     digitTrack.classList.add('no-anim');
     syncTrackState(false);
-    // Force reflow then re-enable smooth GPU scroll transitions
     void digitTrack.offsetHeight;
     digitTrack.classList.remove('no-anim');
 
-    if (animateSlide) {
-      sheetPanel.classList.remove('col-slide');
-      void sheetPanel.offsetWidth;
-      sheetPanel.classList.add('col-slide');
+    if (animateShift) {
+      sheetCarousel.classList.remove('slide-next');
+      void sheetCarousel.offsetWidth;
+      sheetCarousel.classList.add('slide-next');
     }
 
     renderNeighborPreviews();
+    renderColumnStepper();
   }
 
   function ensureEnoughDigits() {
     const col = getActiveColumn();
     if (!col) return;
-    const idx = col.answers.length;
-    if (idx < col.digits.length - 15) return;
+    if (col.answers.length < col.digits.length - 15) return;
 
     const startLen = col.digits.length;
     const added = generateDigits(30, col.digits[startLen - 1]);
     col.digits.push(...added);
 
     const frag = document.createDocumentFragment();
-    // Create the slot connecting old last digit to first newly appended digit
-    const bridgeSlot = createSlotNode(startLen - 1);
-    trackNodes.slots.push(bridgeSlot);
-    frag.appendChild(bridgeSlot);
+    const bridgePair = createPairNode(startLen - 1);
+    trackNodes.pairs.push(bridgePair);
+    frag.appendChild(bridgePair);
 
     for (let i = startLen; i < col.digits.length; i++) {
       const dNode = createDigitNode(i, col.digits[i]);
       trackNodes.digits.push(dNode);
       frag.appendChild(dNode);
       if (i < col.digits.length - 1) {
-        const sNode = createSlotNode(i);
-        trackNodes.slots.push(sNode);
-        frag.appendChild(sNode);
+        const pNode = createPairNode(i);
+        trackNodes.pairs.push(pNode);
+        frag.appendChild(pNode);
       }
     }
     digitTrack.appendChild(frag);
   }
 
-  function insertPauliMinuteMarker(completedMinuteNumber) {
+  function insertContinuousDivider(completedNum) {
     const col = getActiveColumn();
     if (!col) return;
     const idx = col.answers.length;
+    const dir = isKraepelin() ? -1 : 1;
     const line = document.createElement('div');
-    line.className = 't-minute-line';
-    // Sit neatly right above the upcoming active pair
-    line.style.top = `${idx * STEP_PX}px`;
+    line.className = 't-divider-line';
+    // Sit neatly between the completed digit and the next active pair
+    line.style.top = `${dir * (idx - 0.25) * STEP_PX}px`;
 
+    const unit = session.timingMode === 'minutes' ? 'Menit' : 'Kolom';
     const label = document.createElement('span');
-    label.className = 't-minute-label mono';
-    label.textContent = `Menit ${completedMinuteNumber}`;
+    label.className = 't-divider-label mono';
+    label.textContent = `${unit} ${completedNum} selesai`;
     line.appendChild(label);
     digitTrack.appendChild(line);
   }
 
-  function updateSlotVisual(pairIndex, isCurrent, answerObj, shakeIfWrong) {
-    const slotEl = trackNodes.slots[pairIndex];
-    if (!slotEl) return;
+  function updatePairVisual(pairIndex, isCurrent, answerObj, shakeIfWrong) {
+    const pairEl = trackNodes.pairs[pairIndex];
+    if (!pairEl) return;
 
-    const box = slotEl.children[1];
-    const corr = slotEl.children[2];
-
-    slotEl.classList.remove('is-current', 'is-answered', 'is-correct', 'is-wrong');
-    box.classList.remove('shake-once');
-    corr.textContent = '';
+    const ansEl = pairEl.children[1];
+    pairEl.classList.remove('is-current', 'is-answered', 'is-correct', 'is-wrong');
+    ansEl.classList.remove('shake-once');
 
     if (isCurrent) {
-      slotEl.classList.add('is-current');
-      box.innerHTML = '<span class="t-cursor"></span>';
+      pairEl.classList.add('is-current');
+      ansEl.innerHTML = '';
     } else if (answerObj) {
-      slotEl.classList.add('is-answered');
-      box.textContent = String(answerObj.input);
+      pairEl.classList.add('is-answered');
       if (session.instantFeedback) {
         if (answerObj.correct) {
-          slotEl.classList.add('is-correct');
+          pairEl.classList.add('is-correct');
+          ansEl.textContent = String(answerObj.input);
         } else {
-          slotEl.classList.add('is-wrong');
-          corr.textContent = `(${answerObj.expected})`;
+          pairEl.classList.add('is-wrong');
+          ansEl.innerHTML = `${answerObj.input}<span class="t-ans-exp">(${answerObj.expected})</span>`;
           if (shakeIfWrong) {
-            void box.offsetWidth;
-            box.classList.add('shake-once');
+            void ansEl.offsetWidth;
+            ansEl.classList.add('shake-once');
           }
         }
+      } else {
+        ansEl.textContent = String(answerObj.input);
       }
     } else {
-      box.textContent = '';
+      ansEl.innerHTML = '';
     }
   }
 
@@ -456,11 +555,8 @@
     if (!col) return;
 
     const idx = col.answers.length;
-    const totalDigits = trackNodes.digits.length;
-
-    // Update nearby window of digits & slots (fast O(1) per keystroke)
     const minI = Math.max(0, idx - 6);
-    const maxI = Math.min(totalDigits - 1, idx + 6);
+    const maxI = Math.min(trackNodes.digits.length - 1, idx + 6);
 
     for (let i = minI; i <= maxI; i++) {
       const dEl = trackNodes.digits[i];
@@ -469,44 +565,43 @@
       dEl.classList.toggle('is-past', i < idx);
     }
 
-    const minS = Math.max(0, idx - 6);
-    const maxS = Math.min(trackNodes.slots.length - 1, idx + 4);
-    for (let p = minS; p <= maxS; p++) {
+    const minP = Math.max(0, idx - 6);
+    const maxP = Math.min(trackNodes.pairs.length - 1, idx + 4);
+    for (let p = minP; p <= maxP; p++) {
       const isCurrent = p === idx;
       const ans = p < idx ? col.answers[p] : null;
-      const shouldShake = Boolean(shakePreviousWrong && p === idx - 1);
-      updateSlotVisual(p, isCurrent, ans, shouldShake);
+      updatePairVisual(p, isCurrent, ans, Boolean(shakePreviousWrong && p === idx - 1));
     }
 
-    // Center the active pair (idx, idx+1) right inside the stationary reading ruler
-    const viewportH = sheetViewport.clientHeight || 360;
+    const viewportH = sheetViewport.clientHeight || 310;
     const centerY = viewportH / 2;
     const dir = isKraepelin() ? -1 : 1;
-    const activePairCenter = dir * (idx + 0.5) * STEP_PX;
-    const targetY = centerY - activePairCenter;
-
+    const targetY = centerY - dir * (idx + 0.5) * STEP_PX;
     digitTrack.style.transform = `translate3d(0, ${targetY}px, 0)`;
   }
 
   function renderNeighborPreviews() {
-    if (isPauliContinuous()) {
+    const continuous = isContinuousFlow();
+    neighborLeft.classList.toggle('hidden', continuous);
+    neighborRight.classList.toggle('hidden', continuous);
+    if (continuous) {
       neighborLeft.innerHTML = '';
       neighborRight.innerHTML = '';
       return;
     }
 
-    const renderCol = (el, colObj) => {
+    const drawCol = (el, colObj) => {
       if (!colObj) {
         el.innerHTML = '';
         return;
       }
-      const slice = colObj.digits.slice(0, 7);
+      const slice = colObj.digits.slice(0, 6);
       const list = isKraepelin() ? [...slice].reverse() : slice;
       el.innerHTML = list.map((d) => `<span>${d}</span>`).join('');
     };
 
-    renderCol(neighborLeft, session.columns[session.segIndex - 1] || null);
-    renderCol(neighborRight, session.columns[session.segIndex + 1] || null);
+    drawCol(neighborLeft, session.columns[session.segIndex - 1] || null);
+    drawCol(neighborRight, session.columns[session.segIndex + 1] || null);
   }
 
   // ---------- Test Session Engine ----------
@@ -525,6 +620,7 @@
 
     session = {
       mode: config.mode,
+      flowMode: config.flowMode,
       timingMode: config.timingMode,
       segDuration,
       totalSegs,
@@ -534,7 +630,6 @@
         digits: generateDigits(INITIAL_DIGITS * 2),
         answers: [],
       },
-      // Segment stats for Pauli continuous mode (each minute maps to segment index)
       segIndex: 0,
       remainingMs: segDuration * 1000,
       lastTick: performance.now(),
@@ -544,16 +639,15 @@
       lastTickWarn: -1,
     };
 
-    // UI setup
     hudMode.textContent = session.mode === 'kraepelin' ? 'Kraepelin' : 'Pauli';
     sheetDirLabel.textContent =
       session.mode === 'kraepelin' ? 'Arah: bawah ke atas' : 'Arah: atas ke bawah';
+    focusLeftCue.textContent = isContinuousFlow() ? 'Terus-menerus' : 'Per kolom';
     focusDirCue.textContent = session.mode === 'kraepelin' ? '↑ ke atas' : '↓ ke bawah';
     hudAccWrap.classList.toggle('hidden', !session.instantFeedback);
-    examStage.classList.toggle('no-numpad', !config.showNumpad);
-    btnNextSeg.textContent = isMinutes ? 'Menit +1' : 'Lanjut';
     pauseMask.classList.add('hidden');
 
+    renderKeypad();
     showView('test');
     buildTrackForActiveColumn(false);
     updateHUD();
@@ -607,7 +701,7 @@
       return;
     }
 
-    const completedSegNum = session.segIndex + 1;
+    const completedNum = session.segIndex + 1;
     session.segIndex += 1;
     session.remainingMs = session.segDuration * 1000;
     session.lastTickWarn = -1;
@@ -615,12 +709,12 @@
 
     playCue('next');
 
-    if (isPauliContinuous()) {
-      insertPauliMinuteMarker(completedSegNum);
-      showStageToast(`Masuk Menit ${session.segIndex + 1}`);
+    const unit = session.timingMode === 'minutes' ? 'Menit' : 'Kolom';
+    if (isContinuousFlow()) {
+      insertContinuousDivider(completedNum);
+      showStageToast(`Masuk ${unit} ${session.segIndex + 1}`);
     } else {
-      const label = session.timingMode === 'minutes' ? `Menit ${session.segIndex + 1}` : `Kolom ${session.segIndex + 1}`;
-      showStageToast(isManual ? `Lanjut ke ${label}` : `Pindah ke ${label}`);
+      showStageToast(isManual ? `Lanjut ke ${unit} ${session.segIndex + 1}` : `Pindah ke ${unit} ${session.segIndex + 1} →`);
       buildTrackForActiveColumn(true);
     }
 
@@ -635,21 +729,19 @@
     const pairIdx = col.answers.length;
     const expected = (col.digits[pairIdx] + col.digits[pairIdx + 1]) % 10;
     const correct = digit === expected;
-    const answerRec = { input: digit, expected, correct, segIndex: session.segIndex };
+    const rec = { input: digit, expected, correct, segIndex: session.segIndex };
 
-    col.answers.push(answerRec);
-    if (isPauliContinuous()) {
-      session.columns[session.segIndex].answers.push(answerRec);
+    col.answers.push(rec);
+    if (isContinuousFlow()) {
+      session.columns[session.segIndex].answers.push(rec);
     }
 
-    // Subtle key hit animation
-    const keyBtn = document.querySelector(`#numpad [data-digit="${digit}"]`);
+    const keyBtn = keypadGrid.querySelector(`[data-digit="${digit}"]`);
     if (keyBtn) {
       keyBtn.classList.add('is-hit');
       setTimeout(() => keyBtn.classList.remove('is-hit'), 100);
     }
 
-    // Smoothly scroll 1 step upward (Pauli) or downward (Kraepelin)
     syncTrackState(!correct && session.instantFeedback);
     updateHUD();
   }
@@ -659,8 +751,7 @@
     const col = getActiveColumn();
     if (col.answers.length === 0) return;
 
-    // Prevent undoing past the current minute boundary in Pauli continuous mode
-    if (isPauliContinuous()) {
+    if (isContinuousFlow()) {
       const last = col.answers[col.answers.length - 1];
       if (last.segIndex !== session.segIndex) return;
       session.columns[session.segIndex].answers.pop();
@@ -692,10 +783,9 @@
     hudClock.classList.toggle('is-urgent', urgent);
     hudProgress.classList.toggle('is-urgent', urgent);
 
-    // Show overall remaining time quietly when there are multiple segments
     if (session.totalSegs > 1) {
-      const remainingSegsAfter = session.totalSegs - 1 - session.segIndex;
-      const totalSecLeft = remainingSegsAfter * session.segDuration + sec;
+      const remainingAfter = session.totalSegs - 1 - session.segIndex;
+      const totalSecLeft = remainingAfter * session.segDuration + sec;
       hudTotalLeft.textContent = `sisa ${formatMMSS(totalSecLeft)}`;
     } else {
       hudTotalLeft.textContent = '';
@@ -706,9 +796,7 @@
     if (!session) return;
     const unit = session.timingMode === 'minutes' ? 'Menit' : 'Kolom';
     hudSegment.innerHTML = `${unit} ${session.segIndex + 1} <span>/ ${session.totalSegs}</span>`;
-
-    const segAnswers = session.columns[session.segIndex].answers;
-    hudSegAnswered.textContent = segAnswers.length;
+    hudSegAnswered.textContent = session.columns[session.segIndex].answers.length;
 
     let totalAns = 0;
     let totalCorrect = 0;
@@ -793,6 +881,7 @@
 
     return {
       mode: session.mode,
+      flowMode: session.flowMode,
       timingMode: session.timingMode,
       segDuration: session.segDuration,
       reached,
@@ -870,13 +959,14 @@
 
   function renderResults(res) {
     const modeLabel = res.mode === 'kraepelin' ? 'Kraepelin' : 'Pauli';
+    const flowLabel = res.flowMode === 'continuous' ? 'Gulir terus-menerus' : 'Transisi kolom';
     const isMinutes = res.timingMode === 'minutes';
     const unitShort = isMinutes ? 'mnt' : 'kol';
     const prefix = isMinutes ? 'M' : 'K';
 
     $('res-kicker').textContent = isMinutes
-      ? `${modeLabel} · ${res.reached} Menit (hitung per menit)`
-      : `${modeLabel} · ${res.reached} Kolom × ${res.segDuration} detik`;
+      ? `${modeLabel} · ${res.reached} Menit · ${flowLabel}`
+      : `${modeLabel} · ${res.reached} Kolom × ${res.segDuration} dtk · ${flowLabel}`;
 
     $('stat-speed').textContent = `${res.avgPerSeg.toFixed(1)}/${unitShort}`;
     $('stat-speed-sub').textContent = `${res.totalCorrect} benar (${res.perMinute}/mnt)`;
@@ -945,7 +1035,6 @@
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
 
-    // Subtle horizontal graph-paper lines
     for (let i = 0; i <= 4; i++) {
       const val = Math.round((yMax / 4) * i);
       const y = padT + plotH - (val / yMax) * plotH;
@@ -965,7 +1054,6 @@
     const xFor = (i) => (stats.length === 1 ? padL + plotW / 2 : padL + (i / (stats.length - 1)) * plotW);
     const yFor = (v) => padT + plotH - (v / yMax) * plotH;
 
-    // Average line
     const avgY = yFor(res.avgPerSeg);
     ctx.save();
     ctx.setLineDash([4, 4]);
@@ -978,7 +1066,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Total answered subtle dashed curve
     if (stats.length > 1) {
       ctx.save();
       ctx.setLineDash([2, 3]);
@@ -994,7 +1081,6 @@
       ctx.restore();
     }
 
-    // Correct line
     ctx.strokeStyle = colAccent;
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
@@ -1076,6 +1162,43 @@
     });
   });
 
+  document.querySelectorAll('.choice-item[data-flow]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      config.flowMode = btn.dataset.flow;
+      savePrefs();
+      renderSetup();
+    });
+  });
+
+  document.querySelectorAll('.kb-opt[data-kb]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      config.keyboardLayout = btn.dataset.kb;
+      savePrefs();
+      renderSetup();
+    });
+  });
+
+  liveLayoutSelect.addEventListener('change', () => {
+    config.keyboardLayout = liveLayoutSelect.value;
+    savePrefs();
+    renderKeypad();
+    renderSetup();
+    // Blur select so pressing digits on physical keyboard does not interact with dropdown
+    liveLayoutSelect.blur();
+  });
+
+  keypadGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.digit !== undefined) {
+      submitDigit(Number(btn.dataset.digit));
+    } else if (btn.dataset.fn === 'backspace') {
+      undoAnswer();
+    } else if (btn.dataset.fn === 'next') {
+      advanceSegment(true);
+    }
+  });
+
   [tabMinutes, tabColumns].forEach((tab) => {
     tab.addEventListener('click', () => {
       config.timingMode = tab.dataset.timing;
@@ -1121,8 +1244,10 @@
 
   $('btn-preset-real').addEventListener('click', () => {
     config.timingMode = 'columns';
+    config.flowMode = 'columns';
     config.colDuration = 15;
     config.colCount = 40;
+    savePrefs();
     renderSetup();
   });
 
@@ -1130,12 +1255,9 @@
     config.instantFeedback = toggleFeedback.checked;
   });
 
-  toggleNumpad.addEventListener('change', () => {
-    config.showNumpad = toggleNumpad.checked;
-  });
-
   $('btn-sound').addEventListener('click', () => {
     config.soundEnabled = !config.soundEnabled;
+    savePrefs();
     renderSetup();
   });
 
@@ -1155,12 +1277,6 @@
   $('btn-finish').addEventListener('click', finishTest);
   $('btn-retry').addEventListener('click', startTest);
   $('btn-back-setup').addEventListener('click', () => showView('setup'));
-
-  document.querySelectorAll('#numpad [data-digit]').forEach((btn) => {
-    btn.addEventListener('click', () => submitDigit(Number(btn.dataset.digit)));
-  });
-  $('btn-backspace').addEventListener('click', undoAnswer);
-  btnNextSeg.addEventListener('click', () => advanceSegment(true));
 
   window.addEventListener('keydown', (e) => {
     if (!historyModal.classList.contains('hidden')) {
@@ -1220,6 +1336,7 @@
   });
 
   // ---------- Init ----------
+  loadPrefs();
   initTheme();
   renderSetup();
   updateHistoryBadge();

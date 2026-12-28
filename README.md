@@ -1,15 +1,18 @@
 # Tes Koran — Latihan Kraepelin & Pauli
 
-Aplikasi web ringan dan tenang untuk latihan **Tes Koran** (**Kraepelin** dan **Pauli**) dengan tampilan menyerupai lembar kerja kertas asli, tiga opsi pengaturan waktu, serta transisi guliran fokus setiap soal terjawab.
+Aplikasi web ringan dan tenang untuk latihan **Tes Koran** (**Kraepelin** dan **Pauli**) dengan soal tepat di tengah layar, pilihan alur gulir terus-menerus atau transisi antar kolom seperti tes asli, tiga opsi pengaturan waktu, serta pilihan layout papan angka sesuai kenyamanan pengguna.
 
 ## Fitur Utama
 
-- **Tampilan Natural & Nyaman di Mata**: desain bersih bergaya kertas latihan dengan mode terang/gelap yang rendah silau.
+- **Tampilan Soal Tepat di Tengah & Bersih**: angka soal berada tepat di poros tengah tanpa kotak input di sampingnya, dipadukan pita fokus tetap dan tema terang/gelap rendah silau.
+- **Dua Pilihan Alur Lembar Soal**:
+  - **Transisi antar kolom (Tes asli)**: lembar bergeser secara horizontal ke kolom baru tiap interval waktu selesai, dilengkapi indikator progres kolom.
+  - **Gulir terus-menerus**: soal mengalir dalam satu jalur vertikal panjang tanpa putus dengan garis batas waktu otomatis.
 - **Tiga Opsi Pengaturan Waktu**:
-  - **Hitung per Menit**: pilih total durasi dalam menit (`1`, `2`, `3`, `5`, `10`, `15` mnt atau kustom) untuk berlatih kecepatan tiap 1 menit. Pada mode Pauli, penanda batas menit ditambahkan otomatis tanpa memutus aliran soal.
-  - **Kombinasi Kolom (Simulasi Tes Asli)**: atur **Durasi per Kolom** (`15–60` detik / kustom) dan **Jumlah Kolom** (`5–50` kolom / kustom), lengkap dengan preset cepat tes asli (`15 dtk × 40 kolom`).
-- **Guliran Fokus per Soal**: lembar angka bergulir halus secara vertikal setiap 1 soal dijawab — ke atas untuk **Kraepelin** dan ke bawah untuk **Pauli** — dengan pita fokus tetap di tengah layar.
-- **Input Fleksibel**: keyboard angka `0`–`9`, `Backspace` untuk koreksi, `Esc` untuk jeda, serta papan angka di layar yang dapat ditampilkan atau disembunyikan.
+  - **Hitung per Menit**: pilih durasi menit (`1–15` mnt atau kustom) untuk mengukur kecepatan tiap 1 menit.
+  - **Kombinasi Kolom (Tes Asli)**: atur **Durasi per Kolom** (`15–60` detik / kustom) dan **Jumlah Kolom** (`5–50` kolom / kustom), plus preset cepat `15 dtk × 40 kol`.
+- **Pilihan Layout Papan Angka (Keyboard)**:
+  - **Telepon** (`1-2-3` di atas), **Kalkulator / PC** (`7-8-9` di atas), **Baris Angka** (`1–5 / 6–0`), atau **Sembunyikan** (khusus keyboard fisik). Bisa diganti di halaman awal maupun langsung saat tes berjalan.
 - **Analisis Hasil**: kecepatan (Panker), ketelitian (Tianker), keajegan (Janker), ketahanan (Hanker), grafik kurva kerja, serta riwayat latihan lokal.
 
 ## Deploy ke Vercel
